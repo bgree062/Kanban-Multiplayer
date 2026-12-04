@@ -1,0 +1,47 @@
+/* Kanban Flow Lab · Collaborative learning experience */
+.mp-dsu-panel .mp-dsu-host-intro{background:#fff8eb;border-left:3px solid #d58e24;padding:12px 14px;border-radius:6px}
+.mp-dsu-prompts{padding:16px 19px;background:#eff6fa;border:1px solid #d6e4ec;border-radius:10px;margin:14px 0 19px}
+.mp-dsu-prompts ol{margin:10px 0;padding-left:22px;line-height:1.8}
+.mp-dsu-prompts p{font-size:13px;color:#526b7c;margin-bottom:0}
+.mp-dsu-roster-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mp-dsu-roster-head h3{margin:8px 0}
+.mp-dsu-roster-head span{font-size:13px;color:#597388}
+.mp-dsu-roster{display:grid;gap:9px;margin-bottom:12px}
+.mp-dsu-person{display:flex;align-items:center;flex-wrap:wrap;gap:9px;border:1px solid #d7e2e9;padding:12px 14px;border-radius:9px;background:#fff}
+.mp-dsu-person.speaking{border-color:#d89228;background:#fffaf0}
+.mp-dsu-person input{width:17px;height:17px;accent-color:#00647b;flex:none}
+.mp-dsu-person-name{font-weight:650;flex:1;min-width:160px}
+.mp-dsu-person small{color:#5a7082;font-size:12px}
+.mp-dsu-pass{margin:0 0 15px}
+.mp-final-retro{margin:28px 0 0;padding:25px 22px;background:#edf7fa;border:1px solid #d1e5eb;border-radius:12px}
+.mp-final-retro h3,.mp-report-actions h3{margin:5px 0 7px}
+.mp-retro-field{display:block;margin:15px 0}
+.mp-retro-field strong{display:block;margin-bottom:7px}
+.mp-retro-field textarea{width:100%;min-height:80px;resize:vertical}
+.mp-report-actions{margin:22px 0 28px;padding:22px;border:1px solid #cfdfe8;border-radius:12px;background:#fff}
+.mp-report-buttons{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.mp-report-buttons button{display:inline-flex;align-items:center;gap:8px}
+.mp-print-learning-section{display:none}
+.mp-report-attribution{margin:23px 0 2px;padding-top:15px;border-top:1px solid #d5e1e9;color:#426276;font-size:12px;line-height:1.65;text-align:center}
+.mp-print-entry{border-bottom:1px solid #dde4eb;padding:9px 0;break-inside:avoid}
+.mp-print-entry p{white-space:pre-wrap;margin:5px 0}
+@media print{
+  @page{size:auto;margin:14mm}
+  body.mp-print-mode{background:#fff!important;color:#102f3f!important}
+  body.mp-print-mode .site-nav,body.mp-print-mode .site-header,body.mp-print-mode header.site-header,body.mp-print-mode .site-footer,body.mp-print-mode nav,body.mp-print-mode .no-print,body.mp-print-mode .observer-strip,body.mp-print-mode .room-header,body.mp-print-mode .phase-strip,body.mp-print-mode .mp-phase-backdrop{display:none!important}
+  body.mp-print-mode main.mp-print-report-wrap>*:not(.print-report){display:none!important}
+  body.mp-print-mode .mp-print-report-wrap{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+  
+  body.mp-print-mode .print-report{display:block!important;max-width:none!important;box-shadow:none!important;border:0!important;padding:0!important}
+  body.mp-print-mode .mp-report-attribution{display:block!important}
+  body.mp-print-learning .mp-print-learning-section{display:block!important;break-before:page}
+  body.mp-print-metrics .mp-print-learning-section{display:none!important}
+  body.mp-print-mode .chart-card{break-inside:avoid;page-break-inside:avoid}
+  body.mp-print-mode .plot{min-height:200px}
+  body.mp-print-mode .recharts-responsive-container{min-height:180px}
+  body.mp-print-mode .table-scroller{overflow:visible!important}
+  body.mp-print-mode a[href^="https://kanbanflowlab.com/#metric"]{display:none!important}
+  body.mp-print-mode .mp-final-retro,body.mp-print-mode .mp-report-actions{display:none!important}
+  body.mp-print-mode *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media(max-width:620px){.mp-dsu-person-name{min-width:120px}.mp-report-buttons{flex-direction:column}.mp-report-buttons button{width:100%;justify-content:center}}

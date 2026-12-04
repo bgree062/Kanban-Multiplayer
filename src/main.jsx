@@ -7,6 +7,7 @@ import {COLUMNS,tally,age,reportPeriod,drawCard,limitAt,validActions} from './si
 import './style.css';
 import './navigation-sync.css';
 import './phase-checkpoints.css';
+import './multiplayer-dsu-print.css';
 
 const SUPA_URL=import.meta.env.VITE_SUPABASE_URL;
 const SUPA_KEY=import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -19,7 +20,19 @@ const prettify=t=>({pull:'Pull task',advance:'Advance own task',unblock:'Unblock
 const takeLabel=k=>({lobby:'Lobby',playing:'Playing',dsu:'Daily stand-up',duration:'Phase 3 choice',wip:'Day 31 choice',done:'Completed'})[k]||k;
 const metricLesson={inProgress:'wip',blocked:'blocked',completed:'throughput',short:'lead-time',long:'lead-time',mean:'lead-time',p75:'percentiles',p85:'percentiles',p95:'percentiles',oldest:'age'};
 function MetricLearn({id,label='Understand this metric'}){return <a href={`https://kanbanflowlab.com/#metric-${id}`} target="_blank" rel="noopener noreferrer" style={{fontSize:12,color:'#99621d',fontWeight:700,marginLeft:8,textDecoration:'underline',textUnderlineOffset:3}} aria-label={`${label} (opens in a new tab)`}>{label} ↗</a>}
-function ChartResults({game,players,code}){
+function ChartResults({game,players,code,dsuLog}){
+  const [retro,setRetro]=useState({noticed:'',helped:'',next:''});
+  const [printMode,setPrintMode]=useState('learning');
+  const printTimeout=useRef(null);
+  useEffect(()=>()=>{if(printTimeout.current)clearTimeout(printTimeout.current);document.body.classList.remove('mp-print-mode','mp-print-metrics','mp-print-learning')},[]);
+  function startPrint(mode){
+    setPrintMode(mode);
+    document.body.classList.remove('mp-print-metrics','mp-print-learning');
+    document.body.classList.add('mp-print-mode',mode==='metrics'?'mp-print-metrics':'mp-print-learning');
+    if(printTimeout.current)clearTimeout(printTimeout.current);
+    printTimeout.current=setTimeout(()=>window.print(),150);
+  }
+  useEffect(()=>{const clearPrint=()=>document.body.classList.remove('mp-print-mode','mp-print-metrics','mp-print-learning');window.addEventListener('afterprint',clearPrint);return()=>window.removeEventListener('afterprint',clearPrint)},[]);
   const records=game.history;
   const maxDay=game.phaseLength===20?40:30;
   const one=reportPeriod(records,0,20);
@@ -35,7 +48,7 @@ function ChartResults({game,players,code}){
   const leadKeys=['short','long','mean','p75','p85','p95','oldest'];
   const format=(o,k)=>leadKeys.includes(k)?fmt(o[k]):o[k];
   return <section className="panel results print-report">
-    <div className="report-header"><div><p className="eyebrow dark">FINAL REPORT</p><h2>Kanban multiplayer results</h2><p className="muted">Room {code} · {players.map(p=>`${p.avatar} ${p.name}`).join(' · ')}</p></div><button className="btn primary no-print" onClick={()=>window.print()}><Printer size={17}/> Print / Save as PDF</button></div>
+    <div className="report-header"><div><p className="eyebrow dark">FINAL REPORT</p><h2>Kanban multiplayer results</h2><p className="muted">Room {code} · {players.map(p=>`${p.avatar} ${p.name}`).join(' · ')}</p></div></div>
     <p className="muted">Phases 1 + 2 use the same original board for 20 days. Phase 3 uses a fresh board for {game.phaseLength} days. Compare daily throughput rather than raw totals when durations differ.</p>
     <div className="table-scroller"><table><thead><tr><th>Metric</th><th>Phases 1 + 2</th><th>Phase 3</th></tr></thead><tbody>
       <tr><td>Days</td><td>20</td><td>{game.phaseLength}</td></tr>
@@ -50,6 +63,26 @@ function ChartResults({game,players,code}){
     <h3>Lead-Time Histograms</h3><p className="muted">Same day buckets in both charts. Only completed tasks are counted.</p>
     {[{label:'Phases 1 + 2',report:one,color:'#588fcc'},{label:'Phase 3',report:three,color:'#31977b'}].map(({label,report,color})=><div className="chart-card" key={label}><h4>{label} · {report.completed} completed</h4><div className="plot"><ResponsiveContainer width="100%" height={250}><BarChart data={bins(report)} margin={{top:15,right:16,bottom:12,left:-15}}><CartesianGrid strokeDasharray="3 3" stroke="#e9edf3"/><XAxis dataKey="days" tick={{fontSize:10}} label={{value:'Lead time (days)',position:'insideBottom',offset:-6,fontSize:11}}/><YAxis allowDecimals={false} tick={{fontSize:11}}/><Tooltip/><Bar dataKey="tasks" fill={color} maxBarSize={43}/></BarChart></ResponsiveContainer></div><div className="mini-summary"><span>Shortest: <b>{fmt(report.short)}</b></span><span>Average: <b>{fmt(report.mean)}</b></span><span>Longest: <b>{fmt(report.long)}</b></span></div></div>)}
     <p className="muted disclaimer">Observed percentiles describe completed work, not guaranteed future confidence. Unfinished tasks are excluded from histograms. Results are temporary and available for printing only while the room remains active.</p>
+    <section className="mp-final-retro no-print" aria-label="Final team retrospective">
+      <p className="eyebrow dark">FINAL TEAM REFLECTION · OPTIONAL</p>
+      <h3>Retrospective</h3>
+      <p className="muted">A safe conversation about what we learned, not meeting minutes or a performance review. Capture only ideas the team wants to take forward.</p>
+      {[["noticed","What did we notice?"],["helped","What helped or got in the way?"],["next","What will we try next?"]].map(([k,label])=><label key={k} className="mp-retro-field"><strong>{label}</strong><textarea className="field" rows={2} maxLength={1200} value={retro[k]} onChange={e=>setRetro(r=>({...r,[k]:e.target.value}))} placeholder="Optional group reflection…"/></label>)}
+    </section>
+    <section className="mp-report-actions no-print" aria-label="Print your workshop report">
+      <h3>Print your workshop report</h3>
+      <p className="muted">Choose a metrics summary, or include optional DSU highlights and the retrospective. Your browser can print or save as PDF.</p>
+      <div className="mp-report-buttons"><button className="btn outline" onClick={()=>startPrint('metrics')}><Printer size={17}/> Print metrics only</button><button className="btn primary" onClick={()=>startPrint('learning')}><Printer size={17}/> Print metrics + learning feedback</button></div>
+      <p className="muted small">DSU highlights are kept in this host browser for this room. They are not a permanent shared archive. Retrospective text stays in this page until you close it.</p>
+    </section>
+    <section className="mp-print-learning-section" aria-label="Learning feedback for print">
+      <h3>Team learning feedback</h3>
+      <p>Shared DSU highlights and follow-ups recorded during the simulation (if any):</p>
+      {Object.entries(dsuLog||{}).filter(([,entry])=>entry&&String(entry.note||'').trim()).length?Object.entries(dsuLog||{}).filter(([,entry])=>entry&&String(entry.note||'').trim()).sort(([a],[b])=>Number(a)-Number(b)).map(([dayKey,entry])=><div className="mp-print-entry" key={dayKey}><strong>Day {dayKey} · {entry.leader||'Team'}</strong><p>{entry.note}</p></div>):<p className="muted">No optional DSU notes were recorded in this browser.</p>}
+      <h3>Final retrospective</h3>
+      {[["noticed","What did we notice?"],["helped","What helped or got in the way?"],["next","What will we try next?"]].map(([k,q])=><div key={k} className="mp-print-entry"><strong>{q}</strong><p>{retro[k].trim()||'No reflection recorded.'}</p></div>)}
+    </section>
+    <footer className="mp-report-attribution"><strong>Kanban Flow Lab</strong> · kanbanflowlab.com · Practical experiments in flow and teamwork<br/>Explore more: The Data &amp; The Story · Questions or workshops: greenfieldbrent@gmail.com</footer>
   </section>;
 }
 function App(){
@@ -72,7 +105,9 @@ function App(){
   const [dropTarget,setDropTarget]=useState(null);
   const [phaseChoice,setPhaseChoice]=useState(10);
   const [wipChoice,setWipChoice]=useState(3);
-  const [dsuChecks,setDsuChecks]=useState([false,false,false]);
+  const [dsuShared,setDsuShared]=useState([]);
+  const [dsuSpeaker,setDsuSpeaker]=useState(null);
+  const [dsuLog,setDsuLog]=useState({});
   const [notes,setNotes]=useState('');
   const [copied,setCopied]=useState(false);
   const [inspect,setInspect]=useState(null);
@@ -81,6 +116,7 @@ function App(){
   const lastError=useRef('');
   const token=credential?.token;
   const code=credential?.code;
+  useEffect(()=>{if(!code)return;try{const saved=JSON.parse(localStorage.getItem(`kanban_mp_dsu_${code}`)||'{}');setDsuLog(saved&&typeof saved==='object'&&!Array.isArray(saved)?saved:{});}catch{setDsuLog({})}},[code]);
   const roomMembers=room?.players||[];
   const observers=room?.observers||[];
   const isObserver=credential?.role==='observer';
@@ -106,6 +142,15 @@ function App(){
   const complete=gate==='done';
   const showDay=game?.day||1;
   const leader=game&&day>10?roomMembers.find(p=>p.id===game.leaders[day]):null;
+  const facilitatorLeads=day===11||day===12;
+  const dsuLeaderName=facilitatorLeads?'Facilitator':(leader?.name||`Player ${game?.leaders?.[day]||1}`);
+  const dsuLeaderText=facilitatorLeads?'Facilitator':`${leader?.avatar||''} ${dsuLeaderName}`.trim();
+  const dsuOrder=useMemo(()=>{const roster=[...roomMembers].sort((a,b)=>a.id-b.id);if(!roster.length)return [];if(facilitatorLeads)return roster;const idx=roster.findIndex(p=>p.id===leader?.id);return idx<0?roster:[...roster.slice(idx),...roster.slice(0,idx)]},[room?.players,day,leader?.id]);
+  useEffect(()=>{setDsuShared([]);setDsuSpeaker(null);setNotes('')},[code,day,gate]);
+  const activeSpeaker=dsuOrder.find(p=>p.id===dsuSpeaker&&!dsuShared.includes(p.id))||dsuOrder.find(p=>!dsuShared.includes(p.id));
+  const dsuCompleted=dsuOrder.length>0&&dsuOrder.every(p=>dsuShared.includes(p.id));
+  const passDsu=()=>{if(!activeSpeaker)return;setDsuShared(old=>old.includes(activeSpeaker.id)?old:[...old,activeSpeaker.id]);setDsuSpeaker(null)};
+  const completeDsu=()=>{if(!dsuCompleted||loading)return;const cleaned=notes.trim();if(cleaned){const updated={...dsuLog,[day]:{note:cleaned,leader:dsuLeaderName}};setDsuLog(updated);try{localStorage.setItem(`kanban_mp_dsu_${code}`,JSON.stringify(updated))}catch{}}cmd('dsu',null,cleaned);};
   // Shared room checkpoint: the Supabase RPC records each host confirmation so
   // all participants see the same reflection / explanation before phase changes.
   const phaseCheckpointEligible=(day===11&&gate==='dsu')||(day===21&&gate==='duration')||(day===31&&gate==='wip');
@@ -203,7 +248,7 @@ function App(){
     <a href="https://kanbanflowlab.com/#about-me">About Me</a>
     {credential&&<button className="text-button" onClick={leave}>Exit room</button>}
   </nav>}</header>
-  <main className="wrap app-layout">
+  <main className="wrap app-layout mp-print-report-wrap">
     {!credential?<><div className="intro"><p className="eyebrow dark">MULTIPLAYER SIMULATION</p><h1>Same board.<br/><em>Different computers.</em></h1><p>Create a room for your class or join a team already playing. Choose how to participate, then personalize your identity. The original simulator remains unchanged.</p></div>
       {!configured&&<div className="notice warning"><AlertTriangle size={20}/> Setup required: add your Supabase URL and publishable key to Vercel.</div>}
       <section className="panel setup-panel">
@@ -240,9 +285,20 @@ function App(){
       </div>}
       {gate==='duration'&&!phaseCheckpoint&&<section className="panel decision"><p className="eyebrow dark">DAY 20 COMPLETED</p><h2>Phase 3 — Choose your experiment</h2><p>Fresh board, 30 new tasks and WIP 3. The original Phases 1 + 2 results are preserved.</p><div className="options-row">{[10,20].map(v=><button className={'pill '+(phaseChoice===v?'active':'')} key={v} onClick={()=>setPhaseChoice(v)}>{v} days — end Day {20+v}</button>)}</div>{host?<button className="btn primary" disabled={loading} onClick={()=>cmd('duration',null,String(phaseChoice))}>Begin Phase 3</button>:<div className="notice">Waiting for the host's choice.</div>}</section>}
       {gate==='wip'&&!phaseCheckpoint&&<section className="panel decision"><p className="eyebrow dark">START OF DAY 31</p><h2>Experiment with WIP</h2><p>Keep the same tasks, blockers, and workflow ages. Choose a WIP limit for both Working on and Review during Days 31–40. Try a lower limit to test whether finishing and helping improves flow—or whether too little capacity creates bottlenecks.</p><div className="options-row">{Array.from({length:Math.max(4,n)-1},(_,i)=>i+2).map(v=><button className={'pill '+(wipChoice===v?'active':'')} key={v} onClick={()=>setWipChoice(v)}>WIP {v}</button>)}</div>{host?<button className="btn primary" disabled={loading} onClick={()=>cmd('wip',null,String(wipChoice))}>Apply WIP {wipChoice} and begin Day 31</button>:<div className="notice">Waiting for the host's WIP decision.</div>}</section>}
-      {gate==='dsu'&&!phaseCheckpoint&&<section className="panel decision"><p className="eyebrow dark">DAY {day} · DAILY STAND-UP</p><h2>{leader?.avatar} {leader?.name||`Player ${game.leaders[day]}`} leads the DSU</h2><p className="muted">Talk before revealing cards. Discuss what the team completed, the goal for today, and blockers or people who need help. The host confirms when the conversation is complete.</p>{['What did we accomplish?','What should we focus on today?','Who needs help with blockers?'].map((t,i)=><label className="check-row" key={i}><input type="checkbox" disabled={!host} checked={dsuChecks[i]} onChange={e=>setDsuChecks(a=>a.map((v,j)=>i===j?e.target.checked:v))}/>{t}</label>)}{host&&<><label className="field-label">Optional discussion notes (not permanently saved)</label><textarea className="field" rows={2} maxLength={500} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Key concerns or decisions"/><button className="btn primary wide" disabled={!dsuChecks.every(Boolean)||loading} onClick={()=>{cmd('dsu',null,notes);setDsuChecks([false,false,false]);setNotes('')}}>Complete DSU · Reveal cards <ArrowRight size={17}/></button></>}{!host&&<div className="notice">The host will reveal the cards after the DSU.</div>}</section>}
+      {gate==='dsu'&&!phaseCheckpoint&&<section className="panel decision mp-dsu-panel">
+        <p className="eyebrow dark">DAY {day} · DAILY TEAM CONVERSATION</p>
+        <h2>{dsuLeaderText} leads the DSU</h2>
+        <p className="muted">This is a conversation with teammates, not a status report. Listen, share, offer help, and pass the conversation along.</p>
+        {facilitatorLeads&&<p className="mp-dsu-host-intro"><strong>Facilitator-led example:</strong> On Days 11 and 12, the facilitator models the discussion. From Day 13 onward, a player leads the group.</p>}
+        <div className="mp-dsu-prompts"><strong>Each person shares:</strong><ol><li>What did I accomplish yesterday?</li><li>What is my goal for today?</li><li>What's getting in my way, and where could I use help?</li></ol><p>Ask questions and offer help before passing to the next person.</p></div>
+        <div className="mp-dsu-roster-head"><h3>Pass the conversation</h3><span>{dsuShared.length} of {dsuOrder.length} shared</span></div>
+        <div className="mp-dsu-roster">{dsuOrder.map(p=><label className={'mp-dsu-person '+(activeSpeaker?.id===p.id?'speaking':'')} key={p.id}><input type="checkbox" disabled={!host} checked={dsuShared.includes(p.id)} onChange={e=>setDsuShared(old=>e.target.checked?[...new Set([...old,p.id])]:old.filter(id=>id!==p.id))}/><span className="mp-dsu-person-name">{p.avatar} {p.name}{!facilitatorLeads&&p.id===leader?.id&&' · DSU leader'}</span><small>{dsuShared.includes(p.id)?'Shared with team':activeSpeaker?.id===p.id?'Speaking now':'Waiting to share'}</small></label>)}</div>
+        {host&&<button className="btn outline mp-dsu-pass" type="button" disabled={!activeSpeaker} onClick={passDsu}>Shared · Pass to next <ArrowRight size={16}/></button>}
+        {host&&<><label className="field-label" htmlFor="mp-dsu-notes">Key observations or follow-ups (optional)</label><textarea id="mp-dsu-notes" className="field" rows={3} maxLength={1000} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Something worth remembering, exploring, or following up on…"/><p className="muted small">Not meeting minutes. Capture only what the team wishes to remember. The host's copy can be included in the learning report.</p><button className="btn primary wide" disabled={!dsuCompleted||loading} onClick={completeDsu}>Complete DSU · Reveal cards <ArrowRight size={17}/></button></>}
+        {!host&&<div className="notice">The facilitator / host records participation and reveals cards once everyone has shared.</div>}
+      </section>}
       {gate==='playing'&&<>
-        <section className="panel compact"><div className="phase-strip"><div className={phase(day)===1?'current':''}>Phase 1 <small>Unlimited WIP</small></div><div className={phase(day)===2?'current':''}>Phase 2 <small>WIP 3 + DSU</small></div><div className={phase(day)===3?'current':''}>Phase 3 <small>Fresh board + DSU</small></div></div><div className="day-banner"><h2>Day {day} {game.phaseLength!=null?`of ${20+game.phaseLength}`:''}</h2><span>Working on / Review WIP: <b>{day<=10?'Unlimited':day<=30?'3 / 3':`${game.wip} / ${game.wip}`}</b></span></div><p className="muted small" style={{margin:'8px 0 12px'}}>The day advances automatically after everyone completes their card actions.</p>{day>10&&<p className="dsu-summary">DSU led by {leader?.avatar} {leader?.name||`Player ${game.leaders[day]}`}</p>}
+        <section className="panel compact"><div className="phase-strip"><div className={phase(day)===1?'current':''}>Phase 1 <small>Unlimited WIP</small></div><div className={phase(day)===2?'current':''}>Phase 2 <small>WIP 3 + DSU</small></div><div className={phase(day)===3?'current':''}>Phase 3 <small>Fresh board + DSU</small></div></div><div className="day-banner"><h2>Day {day} {game.phaseLength!=null?`of ${20+game.phaseLength}`:''}</h2><span>Working on / Review WIP: <b>{day<=10?'Unlimited':day<=30?'3 / 3':`${game.wip} / ${game.wip}`}</b></span></div><p className="muted small" style={{margin:'8px 0 12px'}}>The day advances automatically after everyone completes their card actions.</p>{day>10&&<p className="dsu-summary">DSU led by {dsuLeaderText}</p>}
           <div className="cards-grid">{hand.map(({p,c})=>{const member=roomMembers.find(x=>x.id===p);const done=donePlayers.includes(p);return <div className={'playing-card '+(c.red?'red':'black')+(p===myId&&!done?' focused':'')+(done?' completed':'')} key={p}><small>{member?.avatar} {member?.name||`P${p}`}</small><b>{c.rank}{c.suit}</b><span>{c.red?'RED':'BLACK'}</span>{done?<em>✓ Done today</em>:p===myId&&!isObserver?<em>● YOU CAN ACT</em>:<em>Ready</em>}</div>})}</div>
           {allDone?<div className="turn-callout success"><b><CheckCircle size={18}/> Everyone finished — day advancing automatically</b><p>All connected players will see the next day or phase decision shortly.</p></div>:<div className="turn-callout"><b>{isObserver?'Observing players':myDone?'You have completed your turn':`${card?.red?'Red card':'Black card'} · Your turn is available`}</b><p>{isObserver?'Players can act in any order.':myDone?'Other players can act at any time.':card?.red?'Drag a highlighted task to its next column, or use the unblock control on a blocked ticket. Help others when your own moves are unavailable.':legal.part==='block'?'First block one of your unblocked active tickets using its Block button. Then pull a To-Do ticket.':'Drag a highlighted To-Do ticket into Working on. If pulling is unavailable, help a teammate.'}</p>{!isObserver&&!myDone&&<span className="turn-note">Use drag-and-drop or the buttons directly on each ticket. No turn order is enforced.</span>}{!isObserver&&!myDone&&!legal.options.length&&<button className="btn outline no-print" disabled={loading} onClick={()=>cmd('move',null,'pass')}>No legal moves · Finish my turn</button>}</div>}
 
@@ -254,7 +310,7 @@ function App(){
         <div className="metrics"><div><b>{stats.backlog}</b><span>Backlog</span></div><div><b>{stats.inProgress}</b><span>In progress</span></div><div><b>{stats.blocked}</b><span>Blocked</span></div><div><b>{stats.completed}</b><span>Completed</span></div></div>
         {game.events?.length>0&&<details className="panel log"><summary>Today's action log ({game.events.length})</summary>{game.events.map((x,i)=><p key={i}>{x}</p>)}</details>}
       </>}
-      {complete&&<ChartResults game={game} players={roomMembers} code={code}/>}
+      {complete&&<ChartResults game={game} players={roomMembers} code={code} dsuLog={dsuLog}/>}
     </>}
     {error&&<div className="notice error no-print"><AlertTriangle size={18}/><span>{error}</span><button className="text-button" onClick={()=>setError('')}>Dismiss</button></div>}
   </main><footer className="site-footer no-print"><div className="wrap">Kanban Flow Lab · Multiplayer classroom experiment · Each room is temporary. Original simulator is separate.</div></footer></>;
