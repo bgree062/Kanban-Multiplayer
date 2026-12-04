@@ -1,0 +1,11 @@
+/* QR invite display; scoped to multiplayer room lobby */
+.mp-join-qr{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin:20px 0 24px;padding:20px;border:1px solid #d6e3e8;border-radius:14px;background:#f4f9fb}
+.mp-join-qr-card{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border:1px solid #cbdde4;border-radius:12px;padding:14px;max-width:100%;box-shadow:0 5px 18px rgba(0,42,63,.05)}
+.mp-join-qr-card img{display:block;max-width:min(248px,72vw);height:auto;aspect-ratio:1/1;background:#fff;image-rendering:pixelated}
+.mp-join-qr-card span{font-size:.9rem;font-weight:700;color:#07334a}
+.mp-join-qr-card strong{font-size:1.15rem;letter-spacing:.16em;color:#173d51}
+.mp-join-qr-instructions{flex:1 1 230px;max-width:540px}
+.mp-join-qr-instructions h3{margin:0 0 8px;color:#08374c;font-size:1.15rem}
+.mp-join-qr-instructions p{line-height:1.6}
+@media print{.mp-join-qr{display:none}}
+@media(max-width:550px){.mp-join-qr{padding:14px;justify-content:center}.mp-join-qr-instructions{flex:1 1 100%}}
