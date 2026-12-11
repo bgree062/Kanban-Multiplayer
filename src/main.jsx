@@ -236,11 +236,13 @@ function App(){
         <a href="https://kanbanflowlab.com/#flow-evolution">Flow Evolution Lab</a>
       </div>
     </div>
-    <a className="mp-top-link" href="https://kanbanflowlab.com/#flow-assessment">Flow Assessment</a>
-    <a className="mp-top-link" href="https://kanbanflowlab.com/#data-and-story">The Data &amp; The Story</a>
     <div className="mp-nav-group">
-      <button className="mp-nav-trigger" type="button" aria-haspopup="true" aria-expanded={navMenu==='more'} onClick={()=>setNavMenu(v=>v==='more'?null:'more')}>More <span aria-hidden="true">⌄</span></button>
-      <div className={'mp-nav-popover mp-nav-popover-right'+(navMenu==='more'?' mp-nav-open':'')}><a href="https://kanbanflowlab.com/#journey">The Journey</a><a href="https://kanbanflowlab.com/#about-me">About Me</a></div>
+      <button className="mp-nav-trigger" type="button" aria-haspopup="true" aria-expanded={navMenu==='labs'} onClick={()=>setNavMenu(v=>v==='labs'?null:'labs')}>Learning Labs <span aria-hidden="true">⌄</span></button>
+      <div className={'mp-nav-popover'+(navMenu==='labs'?' mp-nav-open':'')}><a href="https://kanbanflowlab.com/#flow-assessment">Flow Assessment</a><a href="https://kanbanflowlab.com/#data-and-story">The Data &amp; The Story</a><a href="https://kanbanflowlab.com/#context-switching">Context Switching Lab</a><a href="https://kanbanflowlab.com/#work-slicing">Work Slicing Lab</a></div>
+    </div>
+    <div className="mp-nav-group">
+      <button className="mp-nav-trigger" type="button" aria-haspopup="true" aria-expanded={navMenu==='story'} onClick={()=>setNavMenu(v=>v==='story'?null:'story')}>My Story <span aria-hidden="true">⌄</span></button>
+      <div className={'mp-nav-popover mp-nav-popover-right'+(navMenu==='story'?' mp-nav-open':'')}><a href="https://kanbanflowlab.com/#journey">The Journey</a><a href="https://kanbanflowlab.com/#about-me">About Me</a></div>
     </div>
     {credential&&<button className="text-button mp-exit" onClick={leave}>Exit room</button>}
   </nav>
@@ -251,8 +253,12 @@ function App(){
     <a href="https://kanbanflowlab.com/#facilitated">Facilitated Simulation</a>
     <a href="/" aria-current="page" onClick={()=>setMobileNavOpen(false)}>Collaborative Simulation</a>
     <a href="https://kanbanflowlab.com/#flow-evolution">Flow Evolution Lab</a>
+    <strong>Learning Labs</strong>
     <a href="https://kanbanflowlab.com/#flow-assessment">Flow Assessment</a>
     <a href="https://kanbanflowlab.com/#data-and-story">The Data &amp; The Story</a>
+    <a href="https://kanbanflowlab.com/#context-switching">Context Switching Lab</a>
+    <a href="https://kanbanflowlab.com/#work-slicing">Work Slicing Lab</a>
+    <strong>My Story</strong>
     <a href="https://kanbanflowlab.com/#journey">The Journey</a>
     <a href="https://kanbanflowlab.com/#about-me">About Me</a>
     {credential&&<button className="text-button" onClick={leave}>Exit room</button>}
